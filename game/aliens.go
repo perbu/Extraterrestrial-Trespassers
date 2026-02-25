@@ -6,6 +6,7 @@ import (
 	"github.com/perbu/extraterrestrial_trespassers/assets"
 	"github.com/perbu/extraterrestrial_trespassers/state"
 	"image/color"
+	"math"
 	"math/rand"
 	"time"
 )
@@ -168,7 +169,7 @@ func (e *enemy) Update(ml bool, speed int) {
 
 }
 
-func (e *enemy) kill() {
+func (e *enemy) kill(p *projectile) {
 	vol := e.fleet.game.state.GetVolume()
 	e.pl.SetVolume(vol)
 	e.pl.Play()
@@ -191,8 +192,13 @@ func (e *enemy) kill() {
 	}
 	e.game.score.AddScore(score)
 	center := e.findCenter()
+	// Compute impact angle bias from where the bullet hit relative to the enemy center.
+	// Hits on the left side splash rightward, hits on the right splash leftward.
+	halfWidth := float64(e.asset.Bounds.Dx()) / 2
+	offsetX := float64(p.position.x-center.x) / halfWidth
+	impactAngle := -offsetX * (math.Pi / 6) // negate so splash goes opposite to impact side
 	for i := 0; i < 200; i++ {
-		e.game.particles = append(e.game.particles, newParticle(center, pcolor))
+		e.game.particles = append(e.game.particles, newParticle(center, pcolor, impactAngle))
 	}
 
 }

@@ -18,13 +18,13 @@ type particle struct {
 	created   time.Time
 }
 
-func newParticle(pos position, col color.Color) *particle {
+func newParticle(pos position, col color.Color, impactAngle float64) *particle {
 
 	return &particle{
 		x:         float32(pos.x),
 		y:         float32(pos.y),
 		speed:     projectileSpeed + rand.Float32()*5,
-		direction: generateDirection(),
+		direction: generateDirection(impactAngle),
 		size:      2,
 		color:     col,
 		created:   time.Now(),
@@ -59,13 +59,12 @@ func (p *particle) age() int {
 	return int(time.Since(p.created).Milliseconds())
 }
 
-func generateDirection() float64 {
+func generateDirection(bias float64) float64 {
 	ran := skewedRandom() * (math.Pi / 2) // a random value between 0 and pi/2
 	if rand.Intn(2) == 0 {
-		return ran
-	} else {
-		return -ran
+		ran = -ran
 	}
+	return ran + bias
 }
 
 // skewedRandom returns a random number between 0 and 1, skewed towards 0.

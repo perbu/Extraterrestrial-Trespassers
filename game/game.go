@@ -70,7 +70,7 @@ func (g *Game) Update() error {
 			if collides(e.asset, e.position, p.asset, p.position) {
 				// remove the projectile from the screen
 				p.position.y = -10
-				e.kill()
+				e.kill(p)
 			}
 		}
 	}

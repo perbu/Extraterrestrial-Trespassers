@@ -39,6 +39,7 @@ var HardBloomPix float
 var HardBloomScan float
 var BloomAmount float
 var Shape float
+var ScanlineIntensity float // 0.0 = no scanlines, 1.0 = full dark lines
 
 //use instead of uniforms if you don't need runtime modifiability
 
@@ -300,6 +301,12 @@ func Fragment(position vec4, texCoord vec2, color vec4) vec4 {
 		outColor.rgb *= Mask(fragCoord * 1.000001)
 	}
 
+	// CRT scanline stripes: darken every other line based on screen position
+	if ScanlineIntensity > 0.0 {
+		scanline := 0.5 + 0.5*cos(fragCoord.y*3.14159265*2.0/5.0)
+		outColor.rgb *= 1.0 - ScanlineIntensity*scanline
+	}
+
 	return vec4(ToSrgb(outColor.rgb), 1.0)
 	// return vec4(imageSrc0At(texCoord).rgb, 1.0)
 }
@@ -347,8 +354,9 @@ func NewCrtLotte() (*CrtLotte, error) {
 				"BrightBoost":   float32(1.0),
 				"HardBloomPix":  float32(-1.5),
 				"HardBloomScan": float32(-2.0),
-				"BloomAmount":   float32(0.55),
-				"Shape":         float32(2.0),
+				"BloomAmount":        float32(0.55),
+				"Shape":              float32(2.0),
+				"ScanlineIntensity":  float32(0.5),
 			},
 		},
 	}
