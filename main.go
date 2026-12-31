@@ -12,6 +12,8 @@ import (
 	"github.com/perbu/extraterrestrial_trespassers/intro"
 	"github.com/perbu/extraterrestrial_trespassers/shader"
 	"github.com/perbu/extraterrestrial_trespassers/state"
+	"image"
+	"image/png"
 	"log"
 	"os"
 )
@@ -24,7 +26,9 @@ type App struct {
 	music        bool
 	audioContext *audio.Context
 	shaderBuffer *ebiten.Image
-	shader       shader.Shader
+	neon         *shader.Neon
+	snapshot     string // dev: write a frame to this file and quit
+	tick         int
 }
 
 func main() {
@@ -33,10 +37,10 @@ func main() {
 	s := state.Initial()
 	ebiten.SetWindowSize(s.GetDimensions())
 	ebiten.SetWindowTitle("Extraterrestrial Trespassers")
-	// set fullscreen:
-	ebiten.SetFullscreen(true)
+	snapshot := os.Getenv("SNAPSHOT")
+	ebiten.SetFullscreen(snapshot == "")
 
-	lotte, err := shader.NewCrtLotte()
+	neon, err := shader.NewNeon(s.GetDimensions())
 	if err != nil {
 		panic(err)
 	}
@@ -45,13 +49,17 @@ func main() {
 	song, _ := acontext.NewPlayer(assets.GetSong())
 	app := &App{
 		audioContext: acontext,
-		game:         game.NewGame(acontext, s),
+		game:         game.NewGame(acontext, s, neon),
 		intro:        intro.NewStarField(s),
 		state:        s,
 		song:         song,
 		music:        musicEnabled(),
 		shaderBuffer: ebiten.NewImage(s.GetDimensions()),
-		shader:       lotte,
+		neon:         neon,
+		snapshot:     snapshot,
+	}
+	if s.IsDemo() {
+		s.SetScene(state.SceneGame)
 	}
 	err = ebiten.RunGame(app)
 	if err != nil {
@@ -64,9 +72,14 @@ func (a *App) Update() error {
 		_ = a.song.Rewind()
 		a.song.Play()
 	}
+	a.tick++
+	a.neon.Update()
 	// is global state update returns true, we should abort the update,
-	// since we are in a transition state.
+	// since we are in a transition state. The sparks keep flying though.
 	if a.state.Update() {
+		if a.state.GetScene() == state.SceneGame {
+			a.game.UpdateEffects()
+		}
 		return nil
 	}
 
@@ -79,7 +92,7 @@ func (a *App) Update() error {
 			break
 		case state.NewGame:
 			a.state.SetScene(state.SceneGame)
-			a.game = game.NewGame(a.audioContext, a.state)
+			a.game = game.NewGame(a.audioContext, a.state, a.neon)
 		case state.ShowCredits:
 			a.state.SetScene(state.SceneCredits)
 		case state.Quit:
@@ -111,7 +124,7 @@ func (a *App) Update() error {
 }
 
 func (a *App) Draw(screen *ebiten.Image) {
-	a.shaderBuffer.Clear()
+	a.neon.DrawBackdrop(a.shaderBuffer)
 	switch a.state.GetScene() {
 	case state.SceneMenu:
 		a.intro.Draw(a.shaderBuffer)
@@ -120,12 +133,33 @@ func (a *App) Draw(screen *ebiten.Image) {
 	case state.SceneCredits:
 		panic("not implemented")
 	}
-	err := a.shader.Apply(screen, a.shaderBuffer)
+	err := a.neon.Apply(screen, a.shaderBuffer)
 	if err != nil {
 		panic(err)
 	}
-	// screen.DrawRectShader(w, h, a.shader, options)
+	if a.snapshot != "" && a.tick >= snapshotTick {
+		a.saveSnapshot()
+	}
+}
 
+const snapshotTick = 300
+
+// saveSnapshot renders the current frame to the SNAPSHOT file and exits.
+func (a *App) saveSnapshot() {
+	w, h := a.state.GetDimensions()
+	out := ebiten.NewImage(w, h)
+	_ = a.neon.Apply(out, a.shaderBuffer)
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	out.ReadPixels(img.Pix)
+	f, err := os.Create(a.snapshot)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := png.Encode(f, img); err != nil {
+		log.Fatal(err)
+	}
+	_ = f.Close()
+	os.Exit(0)
 }
 
 func (a *App) Layout(outsideWidth, outsideHeight int) (int, int) {

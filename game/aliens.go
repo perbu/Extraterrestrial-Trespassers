@@ -5,7 +5,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/perbu/extraterrestrial_trespassers/assets"
 	"github.com/perbu/extraterrestrial_trespassers/state"
-	"image/color"
 	"math"
 	"math/rand"
 	"time"
@@ -93,6 +92,8 @@ func (f *fleet) Update() {
 		f.populate()
 		f.game.state.FreezeUntil(time.Now().Add(2 * time.Second))
 		f.game.lives.IncrementLives()
+		w, h := f.game.state.GetDimensions()
+		f.game.neon.Shock(float64(w)/2, float64(h)/2, 1)
 	}
 
 	switch f.movingLeft {
@@ -174,20 +175,20 @@ func (e *enemy) kill(p *projectile) {
 	e.pl.SetVolume(vol)
 	e.pl.Play()
 	e.dead = true
-	var pcolor color.Color
+	var pcolor rgb
 	var score int
 	switch e.enemyType {
 	case enemyGreen:
-		pcolor = color.RGBA{R: 0, G: 255, B: 0, A: 255}
+		pcolor = fromColor(assets.Green)
 		score = 5
 	case enemyRed:
-		pcolor = color.RGBA{R: 255, G: 0, B: 0, A: 255}
+		pcolor = fromColor(assets.Pink)
 		score = 3
 	case enemyYellow:
-		pcolor = color.RGBA{R: 255, G: 255, B: 0, A: 255}
+		pcolor = fromColor(assets.Yellow)
 		score = 2
 	case enemyCyan:
-		pcolor = color.RGBA{R: 0, G: 255, B: 255, A: 255}
+		pcolor = fromColor(assets.Violet)
 		score = 1
 	}
 	e.game.score.AddScore(score)
@@ -197,9 +198,10 @@ func (e *enemy) kill(p *projectile) {
 	halfWidth := float64(e.asset.Bounds.Dx()) / 2
 	offsetX := float64(p.position.x-center.x) / halfWidth
 	impactAngle := -offsetX * (math.Pi / 6) // negate so splash goes opposite to impact side
-	for i := 0; i < 200; i++ {
-		e.game.particles = append(e.game.particles, newParticle(center, pcolor, impactAngle))
-	}
+	x, y := float64(center.x), float64(center.y)
+	e.game.splash(x, y, pcolor, 90, 520, 0.9, impactAngle)
+	e.game.ring(x, y, 46, pcolor.hot(0.4))
+	e.game.neon.Shock(x, y, 0.45)
 
 }
 

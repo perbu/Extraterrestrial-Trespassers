@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/perbu/extraterrestrial_trespassers/assets"
+	"github.com/perbu/extraterrestrial_trespassers/shader"
 	"github.com/perbu/extraterrestrial_trespassers/state"
+	"math/rand"
 	"time"
 )
 
@@ -15,7 +18,9 @@ type Game struct {
 	bombs       []*bomb
 	lives       *lives
 	state       *state.Global
-	particles   []*particle
+	sparks      []spark
+	rings       []blastRing
+	neon        *shader.Neon
 	score       *score
 }
 
@@ -24,10 +29,9 @@ type position struct {
 	y int
 }
 
-func NewGame(audio *audio.Context, global *state.Global) *Game {
-	g := &Game{}
-	g.lives = NewLife(0, 0, g)
-	g.particles = make([]*particle, 0)
+func NewGame(audio *audio.Context, global *state.Global, neon *shader.Neon) *Game {
+	g := &Game{neon: neon}
+	g.lives = NewLife(24, 16, g)
 	g.alienFleet = g.newFleet(global, audio, 1)
 	g.bombs = make([]*bomb, 0, 10)
 	g.state = global
@@ -51,18 +55,14 @@ func (g *Game) Update() error {
 	g.player.Update()
 	for _, p := range g.projectiles {
 		p.Update()
+		// A wake of pixels that hangs in the air, sliding around the colour wheel.
+		p.hue += 0.5 * tickTime
+		g.trail(float64(p.position.x)+2.5, float64(p.position.y)+2.5, float64(-p.speed),
+			hue(p.hue+between(-0.04, 0.04), 0.7), 1+p.speed/6, 1.0)
 	}
 	g.alienFleet.Update()
 	g.projectiles = filterProjectiles(g.projectiles)
-
-	// update the particles:
-	for i, p := range g.particles {
-		p.Update()
-		// check if the particle is within bounds:
-		if p.age() > particleLifeTime {
-			g.particles = removeElement(g.particles, i)
-		}
-	}
+	g.UpdateEffects()
 
 	// Check for collisions between projectiles and enemies
 	for _, e := range g.alienFleet.enemies {
@@ -79,6 +79,10 @@ func (g *Game) Update() error {
 
 	for _, b := range g.bombs {
 		b.Update()
+		if rand.Intn(2) == 0 {
+			g.trail(float64(b.position.x)+3.5, float64(b.position.y)+3.5, float64(b.speed),
+				fromColor(assets.Orange).shifted(between(-0.06, 0.04)), 1, 0.5)
+		}
 	}
 	g.bombs = filterBombs(g.bombs, g.state.GetHeight())
 
@@ -95,6 +99,7 @@ func (g *Game) Update() error {
 	for _, b := range g.bombs {
 		for _, p := range g.projectiles {
 			if collides(b.asset, b.position, p.asset, p.position) {
+				g.burst(float64(b.position.x), float64(b.position.y), fromColor(assets.Orange), 14, 220, 0.4)
 				b.position.y = -10
 				p.position.y = -10
 			}
@@ -122,19 +127,19 @@ func filterEnemies(enemies []*enemy) []*enemy {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	g.score.Draw(screen)
-	g.lives.Draw(screen)
 	g.player.Draw(screen)
 	for _, p := range g.projectiles {
+		drawGlow(screen, float64(p.position.x)+2.5, float64(p.position.y)+2.5, 16, hue(p.hue, 0.7), 0.7)
 		p.Draw(screen)
 	}
 	g.alienFleet.Draw(screen)
 	for _, b := range g.bombs {
+		drawGlow(screen, float64(b.position.x)+3.5, float64(b.position.y)+3.5, 20, fromColor(assets.Orange), 0.8)
 		b.Draw(screen)
 	}
-	for _, p := range g.particles {
-		p.Draw(screen)
-	}
+	g.drawEffects(screen)
+	g.score.Draw(screen)
+	g.lives.Draw(screen)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {

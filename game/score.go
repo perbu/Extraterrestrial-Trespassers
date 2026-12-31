@@ -3,10 +3,8 @@ package game
 import (
 	"fmt"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text"
 	"github.com/perbu/extraterrestrial_trespassers/assets"
 	"golang.org/x/image/font"
-	"image/color"
 )
 
 type score struct {
@@ -25,7 +23,7 @@ func (g *Game) newScore() *score {
 	return &score{
 		position: position{
 			g.state.GetWidth() - 300,
-			20,
+			30,
 		},
 		face: face,
 		game: g,
@@ -38,5 +36,5 @@ func (s *score) AddScore(amount int) {
 
 func (s *score) Draw(screen *ebiten.Image) {
 	mess := fmt.Sprintf("Level %d Score: %d", s.game.alienFleet.level, s.score)
-	text.Draw(screen, mess, s.face, s.position.x, s.position.y, color.White)
+	assets.NeonText(screen, mess, s.face, s.position.x, s.position.y, 1, assets.Ice)
 }

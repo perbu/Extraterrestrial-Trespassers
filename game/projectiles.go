@@ -12,6 +12,7 @@ type projectile struct {
 	position position
 	speed    int
 	asset    assets.Asset
+	hue      float64 // trail colour, cycling around the wheel as the shot flies
 }
 
 func (p *projectile) Update() {

@@ -9,7 +9,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio/wav"
 	"golang.org/x/image/font"
 	"image"
-	"image/png"
 )
 
 const (
@@ -61,83 +60,16 @@ func (a Asset) GetRect() image.Rectangle {
 	return a.Bounds
 }
 
-func GetPlayer() Asset {
-	// load a png file:
-	img, err := png.Decode(bytes.NewReader(player))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
+// playerScale is how much bigger the ship is drawn than its 40x25 sprite.
+const playerScale = 1.5
 
-func GetGreen() Asset {
-	img, err := png.Decode(bytes.NewReader(green))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
-
-func GetRed() Asset {
-	img, err := png.Decode(bytes.NewReader(red))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
-
-func GetYellow() Asset {
-	img, err := png.Decode(bytes.NewReader(yellow))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
-
-func GetCyan() Asset {
-	img, err := png.Decode(bytes.NewReader(blue))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
-
-func GetProjectile() Asset {
-	img, err := png.Decode(bytes.NewReader(projectile))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
-
-func GetBomb() Asset {
-	img, err := png.Decode(bytes.NewReader(bomb))
-	if err != nil {
-		panic(err)
-	}
-	return Asset{
-		Sprite: ebiten.NewImageFromImage(img),
-		Bounds: img.Bounds(),
-	}
-}
+func GetPlayer() Asset     { return neonAsset("player", player, Cyan, false, playerScale) }
+func GetGreen() Asset      { return neonAsset("green", green, Green, false, 1) }
+func GetRed() Asset        { return neonAsset("red", red, Pink, false, 1) }
+func GetYellow() Asset     { return neonAsset("yellow", yellow, Yellow, false, 1) }
+func GetCyan() Asset       { return neonAsset("cyan", blue, Violet, false, 1) }
+func GetProjectile() Asset { return neonAsset("projectile", projectile, Cyan, true, 1) }
+func GetBomb() Asset       { return neonAsset("bomb", bomb, Orange, true, 1) }
 
 func GetFont(size float64) (font.Face, error) {
 	f, err := truetype.Parse(PressStart2P)

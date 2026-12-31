@@ -14,6 +14,7 @@ type Global struct {
 	actions     []Action // queue of actions to be processed
 	freezeUntil time.Time
 	volume      float64
+	demo        bool
 }
 
 type Scene int
@@ -57,6 +58,7 @@ func Initial() *Global {
 		margins: 50,
 		scene:   SceneMenu,
 		volume:  vol,
+		demo:    os.Getenv("DEMO") != "",
 	}
 }
 
@@ -112,4 +114,9 @@ func (g *Global) IsFrozen() bool {
 
 func (g *Global) GetVolume() float64 {
 	return g.volume
+}
+
+// IsDemo reports whether the game plays itself (DEMO is set). Used to look at the visuals.
+func (g *Global) IsDemo() bool {
+	return g.demo
 }

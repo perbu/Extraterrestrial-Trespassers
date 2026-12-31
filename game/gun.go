@@ -3,6 +3,7 @@ package game
 import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/perbu/extraterrestrial_trespassers/assets"
 	"image/color"
 	"time"
 )
@@ -61,10 +62,16 @@ func (g *gun) Draw(screen *ebiten.Image) {
 	speed := g.getSpeed()
 	for i := 0; i < speed; i++ {
 		// if i == maxGunSpeed then j should be 255
-		j := uint8(255 / maxGunSpeed * i)
-		col := color.RGBA{R: 255, G: j, B: j, A: 255}
+		// From pink when just fired to white-hot cyan when fully charged.
+		t := float64(i) / maxGunSpeed
+		col := blend(assets.Pink, assets.Hot(assets.Cyan, 0.5), t)
 		x := g.position.x
 		y := g.position.y - i*2
 		vector.DrawFilledRect(screen, float32(x), float32(y), 10, 2, col, false)
 	}
+}
+
+func blend(a, b color.RGBA, t float64) color.RGBA {
+	mix := func(x, y uint8) uint8 { return uint8(float64(x) + (float64(y)-float64(x))*t) }
+	return color.RGBA{R: mix(a.R, b.R), G: mix(a.G, b.G), B: mix(a.B, b.B), A: 255}
 }
